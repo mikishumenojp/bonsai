@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SHINPAKU ATELIER 3D — Bonsai Art & Yamadori Morphology</title>
+  <style>
+    :root {
+      --bg: #0b0d0f;
+      --panel: rgba(18, 21, 25, 0.84);
+      --panel-border: rgba(255, 255, 255, 0.09);
+      --accent: #76b885;
+      --gold: #e0b469;
+      --danger: #ef5350;
+      --text: #eceff1;
+      --muted: #8b949e;
+    }
+    * { box-sizing: border-box; user-select: none; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 56% 44%, #1a1e24 0%, #090b0d 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
+    }
+    #canvas-container { position: absolute; inset: 0; z-index: 1; }
+
+    /* Top Bar */
+    #topbar {
+      position: absolute; top: 14px; left: 16px; right: 16px; height: 46px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13px; letter-spacing: 0.8px; }
+    .brand-badge {
+      background: rgba(224, 180, 105, 0.15);
+      color: var(--gold);
+      border: 1px solid rgba(224, 180, 105, 0.35);
+      padding: 2px 7px; border-radius: 4px; font-size: 10px;
+    }
+    .top-actions { display: flex; align-items: center; gap: 6px; }
+
+    /* Left Inspector Panel */
+    #sidebar {
+      position: absolute; top: 72px; left: 16px; bottom: 16px; width: 315px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 11px;
+      z-index: 10; overflow-y: auto;
+    }
+    #sidebar::-webkit-scrollbar { width: 4px; }
+    #sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+
+    .section-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 3px; }
+    .card {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 8px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+
+    .ctrl { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; }
+    .ctrl label { display: flex; justify-content: space-between; color: #cfd8dc; }
+    .ctrl span { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .time-label span { color: var(--gold) !important; }
+
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%; height: 4px; background: rgba(255,255,255,0.12);
+      border-radius: 2px; outline: none; cursor: pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px; height: 13px; border-radius: 50%;
+      background: var(--accent); border: 2px solid #121518; cursor: pointer; transition: transform 0.1s;
+    }
+    input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+    #years::-webkit-slider-thumb { background: var(--gold); }
+
+    select {
+      width: 100%; background: #15181c; color: var(--text);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 6px; padding: 6px 8px; font-size: 12px; outline: none; cursor: pointer;
+    }
+
+    button {
+      background: rgba(255,255,255,0.07); color: var(--text);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 6px 10px; border-radius: 6px; font-size: 11.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s;
+    }
+    button:hover { background: rgba(255,255,255,0.13); border-color: rgba(255,255,255,0.2); }
+    button.primary {
+      background: linear-gradient(135deg, #3c6e47 0%, #294f32 100%);
+      border-color: rgba(118, 184, 133, 0.45); color: #fff; font-weight: 600; padding: 9px;
+    }
+    button.primary:hover { background: linear-gradient(135deg, #478053 0%, #33633e 100%); }
+    button.active { background: rgba(118, 184, 133, 0.2); border-color: var(--accent); color: var(--accent); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .toggle { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: #cfd8dc; cursor: pointer; }
+    .toggle input { accent-color: var(--accent); cursor: pointer; }
+
+    /* Artistic Note Box */
+    .art-note {
+      background: rgba(224, 180, 105, 0.08);
+      border-left: 2px solid var(--gold);
+      padding: 7px 9px;
+      border-radius: 0 6px 6px 0;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #dfd7c8;
+    }
+    .art-note b { color: var(--gold); display: block; margin-bottom: 2px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    /* Bottom Telemetry Bar */
+    #telemetry {
+      position: absolute; bottom: 16px; left: 346px; right: 16px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px; padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; z-index: 10; flex-wrap: wrap; gap: 12px;
+    }
+    .metric { display: flex; flex-direction: column; gap: 2px; }
+    .metric-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .metric-val { font-weight: 600; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+
+    /* Help Tooltip */
+    #hint {
+      position: absolute; top: 72px; right: 16px;
+      background: rgba(15, 17, 20, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px; padding: 8px 12px;
+      font-size: 11px; color: var(--muted); z-index: 10; line-height: 1.5;
+    }
+    #hint b { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="brand">
+    <span>SHINPAKU ATELIER 3D</span>
+    <span class="brand-badge">MASTERPIECES & ALPINE CHAOS</span>
+  </div>
+  <div class="top-actions">
+    <button id="v-persp" class="active">3/4 Studio</button>
+    <button id="v-front">Fronte</button>
+    <button id="v-side">Profilo</button>
+    <button id="v-top">Pianta (Alto)</button>
+    <span style="width:1px; height:18px; background:rgba(255,255,255,0.12); margin:0 4px;"></span>
+    <button id="undo-btn" title="Annulla ultima modifica (Ctrl+Z)">↺ Annulla</button>
+    <button id="export-btn" style="border-color: rgba(118,184,133,0.4); color: var(--accent);">↓ Esporta PNG</button>
+  </div>
+</div>
+
+<div id="sidebar">
+  <div class="card">
+    <div class="section-title">1. Capolavori Iconici (Rubare con gli occhi)</div>
+    <div class="ctrl">
+      <select id="masterpiece-select">
+        <option value="hiryu">«Hiryū» — Drago Volante (Doppio Gomito + Slancio)</option>
+        <option value="tenjin">«Tenjin» — Fulmine Alpino (Bunjin + Cambio Apice)</option>
+        <option value="yukiore">«Yuki-ore» — Schiacciato dalla Neve (Ritorno >180°)</option>
+        <option value="gake">«Gake no Rei» — Spirito della Falesia (Cascata)</option>
+        <option value="ryujin">«Ryūjin» — Serpente Pietrificato (Nodo Nejikan)</option>
+        <option value="kaze">«Kaze-no-Uta» — Tormenta d'Alta Quota</option>
+      </select>
+    </div>
+    <div class="art-note" id="art-note">
+      <b>Segreto da osservare:</b>
+      Trascina la Macchina del Tempo indietro fino all'Anno 0 per vedere la piega grezza originale.
+    </div>
+  </div>
+
+  <button id="chaos-btn" class="primary">⚡ Genera Trauma Alpino Casuale</button>
+
+  <div class="card">
+    <div class="section-title">2. Macchina del Tempo (Capolavoro ↔ Talea)</div>
+    <div class="ctrl time-label">
+      <label>Evoluzione <span id="lbl-years">Anno 14 • Capolavoro</span></label>
+      <input type="range" id="years" min="0" max="15" step="1" value="14">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">3. Scultura & Legno Secco</div>
+    <div class="ctrl">
+      <label>Caos Atmosferico (Pieghe Impulsive) <span id="lbl-chaos">1.15</span></label>
+      <input type="range" id="chaos" min="0.4" max="1.9" step="0.05" value="1.15">
+    </div>
+    <div class="ctrl">
+      <label>Apertura Shari (Vena Viva / Secco) <span id="lbl-shari">0.68</span></label>
+      <input type="range" id="shari" min="0.0" max="1.0" step="0.05" value="0.68">
+    </div>
+    <div class="ctrl">
+      <label>Massa Vegetativa (Palchi) <span id="lbl-foliage">0.78</span></label>
+      <input type="range" id="foliage" min="0.0" max="1.3" step="0.05" value="0.78">
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">4. Modellazione Manuale a Mano Libera</div>
+    <div class="grid-2">
+      <button id="add-node-btn">+ Aggiungi Nodo</button>
+      <button id="del-node-btn">- Rimuovi Nodo</button>
+    </div>
+    <label class="toggle">
+      <span>Mostra nodi manipolabili</span>
+      <input type="checkbox" id="toggle-nodes" checked>
+    </label>
+    <label class="toggle">
+      <span>Analisi stress / rischio rottura</span>
+      <input type="checkbox" id="toggle-stress" checked>
+    </label>
+    <label class="toggle">
+      <span>Filo guida interno (Blue-line)</span>
+      <input type="checkbox" id="toggle-axis">
+    </label>
+  </div>
+</div>
+
+<div id="hint">
+  <b>Scorri "Evoluzione" fino all'Anno 0:</b> vedi come nasce un capolavoro<br>
+  <b>Clic su un nodo giallo:</b> trascina le frecce 3D per scolpire a mano
+</div>
+
+<div id="telemetry">
+  <div class="metric">
+    <span class="metric-label">Talea di Partenza</span>
+    <span class="metric-val" id="m-len">—</span>
+  </div>
+  <div class="metric">
+    <span class="metric-label">Altezza Finita</span>
+    <span class="metric-val" id="m-height">—</span>
+  </div>
+  <div class="metric">
+    <span class="metric-label">Calibro Base</span>
+    <span class="metric-val" id="m-caliber">—</span>
+  </div>
+  <div class="metric">
+    <span class="metric-label">Filo Rame Anno 0</span>
+    <span class="metric-val" id="m-wire">—</span>
+  </div>
+  <div class="metric">
+    <span class="metric-label">Tensione Legno / Tecnica</span>
+    <span class="metric-val" id="m-stress">—</span>
+  </div>
+</div>
+
+<div id="canvas-container"></div>
+
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+</script>
+
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { TransformControls } from 'three/addons/controls/TransformControls.js';
+
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+
+  const camera = new THREE.PerspectiveCamera(38, container.clientWidth / container.clientHeight, 0.1, 100);
+  camera.position.set(2.2, 2.1, 5.4);
+
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    alpha: true,
+    powerPreference: "low-power",
+    preserveDrawingBuffer: true
+  });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  container.appendChild(renderer.domElement);
+
+  const orbit = new OrbitControls(camera, renderer.domElement);
+  orbit.target.set(0, 1.15, 0);
+  orbit.enableDamping = false;
+  orbit.update();
+
+  const transform = new TransformControls(camera, renderer.domElement);
+  transform.setSize(0.68);
+  scene.add(transform);
+
+  // Illuminazione da Galleria Espositiva
+  scene.add(new THREE.AmbientLight(0xdbe4ee, 0.52));
+  const keyLight = new THREE.DirectionalLight(0xfff3e0, 1.42);
+  keyLight.position.set(4.5, 8.5, 5.5);
+  scene.add(keyLight);
+
+  const fillLight = new THREE.DirectionalLight(0x7fa2c4, 0.45);
+  fillLight.position.set(-5.5, 3, 2);
+  scene.add(fillLight);
+
+  const backRim = new THREE.DirectionalLight(0xffdfb0, 0.55);
+  backRim.position.set(0, 5, -6);
+  scene.add(backRim);
+
+  // Rumore organico deterministico 3D (evita la regolarità matematica di sin/cos)
+  function organicNoise(x, y, z) {
+    const n1 = Math.sin(x * 3.7 + y * 5.3 + z * 2.9);
+    const n2 = Math.sin(x * 8.3 - y * 6.1 + z * 7.4) * 0.5;
+    const n3 = Math.cos(x * 15.1 + y * 13.7 - z * 11.3) * 0.25;
+    return (n1 + n2 + n3) / 1.75;
+  }
+
+  // Vaso Tokoname
+  function createTokonamePot() {
+    const potGroup = new THREE.Group();
+    const profile = [
+      new THREE.Vector2(0.0, -0.56),
+      new THREE.Vector2(0.92, -0.56),
+      new THREE.Vector2(0.96, -0.50),
+      new THREE.Vector2(1.06, -0.46),
+      new THREE.Vector2(1.22, -0.10),
+      new THREE.Vector2(1.32, -0.06),
+      new THREE.Vector2(1.32, 0.02),
+      new THREE.Vector2(1.18, 0.02),
+      new THREE.Vector2(1.15, -0.05)
+    ];
+    const potGeo = new THREE.LatheGeometry(profile, 40);
+    const potMat = new THREE.MeshStandardMaterial({ color: 0x3b2d28, roughness: 0.72, metalness: 0.08 });
+    potGroup.add(new THREE.Mesh(potGeo, potMat));
+
+    const footGeo = new THREE.BoxGeometry(0.24, 0.07, 0.14);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI / 2) + Math.PI / 4;
+      const foot = new THREE.Mesh(footGeo, potMat);
+      foot.position.set(Math.cos(a) * 0.85, -0.59, Math.sin(a) * 0.85);
+      foot.rotation.y = -a;
+      potGroup.add(foot);
+    }
+
+    const soilGeo = new THREE.CylinderGeometry(1.16, 1.16, 0.04, 36);
+    const soilMat = new THREE.MeshStandardMaterial({ color: 0x544536, roughness: 0.96 });
+    const soil = new THREE.Mesh(soilGeo, soilMat);
+    soil.position.y = -0.01;
+    potGroup.add(soil);
+
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x385c31, roughness: 0.95 });
+    for (let i = 0; i < 10; i++) {
+      const ang = i * 0.68;
+      const rad = 0.32 + (i % 3) * 0.26;
+      const mGeo = new THREE.SphereGeometry(0.17 + (i % 2) * 0.08, 10, 6);
+      mGeo.scale(1.35, 0.22, 1.1);
+      const moss = new THREE.Mesh(mGeo, mossMat);
+      moss.position.set(Math.cos(ang) * rad, 0.01, Math.sin(ang) * rad);
+      potGroup.add(moss);
+    }
+
+    const shadowGeo = new THREE.CircleGeometry(1.85, 36);
+    shadowGeo.rotateX(-Math.PI / 2);
+    const shadowMat = new THREE.MeshBasicMaterial({ color: 0x050607, transparent: true, opacity: 0.55 });
+    const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+    shadow.position.y = -0.63;
+    potGroup.add(shadow);
+
+    return potGroup;
+  }
+  scene.add(createTokonamePot());
+
+  // Libreria di Capolavori Iconici (scolpiti punto per punto per studiare tensione + compressione)
+  const MASTERPIECES = {
+    hiryu: {
+      note: "<b>Il segreto di «Hiryū»:</b> Nota il contrasto tra il nodo basso schiacciato (compressione) e il lungo tratto diagonale quasi teso verso destra (tensione), prima che l'apice torni sopra la base.",
+      points: [
+        [0, 0.0, 0],
+        [0.14, 0.20, -0.08],
+        [0.82, 0.58, -0.38],
+        [0.36, 0.34, 0.44],   // Schiacciamento improvviso verso il basso e in avanti
+        [-0.78, 1.38, 0.22],  // Lunga corsa diagonale verso la luce (tensione!)
+        [-0.32, 1.56, -0.34], // Gomito stretto in quota
+        [0.16, 2.08, 0.08]    // Apice in equilibrio statico
+      ],
+      snapJins: [
+        { ptIdx: 2, dir: [0.8, 0.35, -0.4] },
+        { ptIdx: 4, dir: [-0.7, 0.5, 0.3] }
+      ]
+    },
+    tenjin: {
+      note: "<b>Il segreto di «Tenjin» (Bunjin):</b> Un fusto esile diventa leggendario grazie a un gomito 'illogico' a mezz'aria dove l'apice originale è morto (diventando il Jin bianco) e un ramo laterale ha preso il comando.",
+      points: [
+        [0, 0.0, 0],
+        [-0.12, 0.28, 0.10],
+        [-0.58, 0.72, -0.25],
+        [-0.22, 0.92, 0.35],
+        [0.34, 1.85, 0.15],   // Tratto slanciato calligrafico
+        [0.08, 2.02, -0.32],  // Gomito improvviso da trauma
+        [-0.28, 2.58, 0.12],  // Nuovo apice laterale
+        [-0.12, 2.82, 0.18]
+      ],
+      snapJins: [
+        { ptIdx: 4, dir: [0.45, 0.9, 0.15] } // Vecchio apice fulminato che punta verso il cielo
+      ]
+    },
+    yukiore: {
+      note: "<b>Il segreto di «Yuki-ore»:</b> All'Anno 0 la talea viene piegata quasi parallela al terreno come schiacciata da due metri di neve. Col tempo i gomiti si toccano e creano un tronco massiccio da shohin.",
+      points: [
+        [0, 0.0, 0],
+        [0.18, 0.16, 0.05],
+        [0.92, 0.34, -0.28],
+        [0.24, 0.24, 0.38],   // Ritorno >180° rasoterra
+        [-0.64, 0.62, 0.26],
+        [-0.15, 0.56, -0.36], // Secondo schiacciamento
+        [0.36, 1.05, -0.14],
+        [0.05, 1.48, 0.08]
+      ],
+      snapJins: [
+        { ptIdx: 2, dir: [0.9, 0.15, -0.3] }
+      ]
+    },
+    gake: {
+      note: "<b>Il segreto di «Gake no Rei»:</b> Prima di tuffarsi nel vuoto, il tronco sale e fa un'ansa stretta sopra il bordo del vaso per ancorare visivamente l'albero alla roccia.",
+      points: [
+        [0, 0.0, 0],
+        [0.10, 0.26, -0.06],
+        [0.52, 0.78, -0.32],
+        [0.18, 0.96, 0.28],   // Ancoraggio sopra il bordo
+        [1.12, 0.38, 0.42],   // Tuffo nel vuoto
+        [1.46, -0.28, -0.16],
+        [1.18, -0.56, -0.38], // Risalita contro la gravità
+        [1.76, -0.34, 0.12]
+      ],
+      snapJins: [
+        { ptIdx: 3, dir: [-0.2, 0.85, 0.3] }
+      ]
+    },
+    ryujin: {
+      note: "<b>Il segreto di «Ryūjin»:</b> Non è una spirale regolare: il tronco compie un nodo stretto su tre piani (X, Y, Z) dove la vena viva si avvolge come un pitone attorno allo shari.",
+      points: [
+        [0, 0.0, 0],
+        [0.15, 0.22, 0.12],
+        [0.74, 0.54, 0.34],
+        [0.22, 0.86, -0.48],  // Rotazione profonda sull'asse Z
+        [-0.66, 0.66, -0.18], // Scende mentre gira
+        [-0.38, 1.24, 0.42],
+        [0.24, 1.42, 0.14],
+        [0.04, 1.86, 0.04]
+      ],
+      snapJins: [
+        { ptIdx: 4, dir: [-0.8, 0.2, -0.2] }
+      ]
+    },
+    kaze: {
+      note: "<b>Il segreto di «Kaze-no-Uta»:</b> Un albero spazzato dal vento credibile non è mai dritto: ha un uncino alla base che resiste alla tormenta prima di cedere alla direzione del vento.",
+      points: [
+        [0, 0.0, 0],
+        [-0.16, 0.22, 0.08],
+        [-0.54, 0.48, -0.24], // Uncino controvento
+        [0.28, 0.64, 0.32],   // Cede alla raffica
+        [1.18, 1.02, 0.18],
+        [1.56, 1.24, -0.16],
+        [2.05, 1.38, 0.08]
+      ],
+      snapJins: [
+        { ptIdx: 2, dir: [-0.85, 0.3, -0.2] }
+      ]
+    }
+  };
+
+  let controlPoints = [];
+  let activeSnapJins = [];
+  let historyStack = [];
+  let selectedIdx = -1;
+  let treeGroup = new THREE.Group();
+  let nodeMeshes = [];
+  scene.add(treeGroup);
+
+  function render() {
+    renderer.render(scene, camera);
+  }
+
+  function saveHistory() {
+    historyStack.push({
+      pts: controlPoints.map(p => p.clone()),
+      jins: JSON.parse(JSON.stringify(activeSnapJins))
+    });
+    if (historyStack.length > 25) historyStack.shift();
+  }
+
+  // Carica un capolavoro iconico dalla galleria
+  function loadMasterpiece(key) {
+    const mp = MASTERPIECES[key];
+    if (!mp) return;
+    saveHistory();
+    controlPoints = mp.points.map(arr => new THREE.Vector3(arr[0], arr[1], arr[2]));
+    activeSnapJins = JSON.parse(JSON.stringify(mp.snapJins || []));
+    document.getElementById('art-note').innerHTML = mp.note;
+    selectedIdx = -1;
+    transform.detach();
+    rebuildTree();
+  }
+
+  // Simulatore di Traumi Alpini Casuali (eventi fisici discontinui, non funzioni matematiche)
+  function generateAlpineChaos() {
+    saveHistory();
+    const chaos = parseFloat(document.getElementById('chaos').value);
+    const rnd = (min, max) => min + Math.random() * (max - min);
+    const sign = Math.random() < 0.5 ? 1 : -1;
+
+    const pts = [new THREE.Vector3(0, 0, 0)];
+    const jins = [];
+
+    let cur = new THREE.Vector3(sign * rnd(0.06, 0.18), rnd(0.16, 0.26), rnd(-0.12, 0.12));
+    pts.push(cur.clone());
+
+    // Direzione iniziale di crescita
+    let dir = new THREE.Vector3(sign * rnd(0.5, 0.9), rnd(0.4, 0.8), rnd(-0.5, 0.5)).normalize();
+    const eventsCount = 4 + Math.floor(Math.random() * 2); // 4 o 5 eventi traumatici
+    const traumaDescriptions = [];
+
+    for (let step = 0; step < eventsCount; step++) {
+      const roll = Math.random();
+
+      if (roll < 0.34) {
+        // TRAUMA 1: Valanga / Peso Neve (gomito stretto >150° schiacciato verso il basso e in Z)
+        const reach = rnd(0.55, 0.95) * chaos * (1 - step * 0.12);
+        cur = cur.clone().addScaledVector(dir, reach);
+        cur.y = Math.max(0.24, cur.y);
+        pts.push(cur.clone());
+
+        // Inversione violenta
+        const foldBack = new THREE.Vector3(
+          -dir.x * rnd(0.5, 0.9) + rnd(-0.3, 0.3),
+          -rnd(0.25, 0.55),
+          (dir.z >= 0 ? -1 : 1) * rnd(0.45, 0.85)
+        ).normalize();
+        cur = cur.clone().addScaledVector(foldBack, rnd(0.32, 0.55) * chaos);
+        cur.y = Math.max(0.18, cur.y);
+        pts.push(cur.clone());
+
+        dir = new THREE.Vector3(-foldBack.x * 0.4 + rnd(-0.3, 0.3), rnd(0.7, 1.0), rnd(-0.4, 0.4)).normalize();
+        if (step === 0) traumaDescriptions.push("schiacciamento da neve alla base");
+      }
+      else if (roll < 0.68) {
+        // TRAUMA 2: Rottura dell'apice + Ripartenza laterale "illogica" (con Jin spezzato!)
+        const surgeLen = rnd(0.65, 1.15) * chaos * (1 - step * 0.1);
+        cur = cur.clone().addScaledVector(dir, surgeLen);
+        cur.y = Math.max(0.35, cur.y);
+        pts.push(cur.clone());
+
+        // Salva il vecchio apice spezzato come Jin!
+        jins.push({
+          ptIdx: pts.length - 1,
+          dir: [dir.x * 0.9, Math.max(0.2, dir.y), dir.z * 0.9]
+        });
+
+        // Un rametto laterale parte con un angolo brusco e imprevisto
+        const sideTurn = (Math.random() < 0.5 ? 1 : -1);
+        dir = new THREE.Vector3(
+          -dir.z * sideTurn * rnd(0.7, 1.1) - dir.x * 0.35,
+          rnd(0.35, 0.85),
+          dir.x * sideTurn * rnd(0.7, 1.1)
+        ).normalize();
+        if (step <= 1) traumaDescriptions.push("rottura dell'apice con ripartenza laterale");
+      }
+      else {
+        // TRAUMA 3: Corsa Fototropica (tratto lungo e teso verso uno spiraglio di luce)
+        const lightDir = new THREE.Vector3(
+          (cur.x > 0 ? -1 : 1) * rnd(0.45, 0.85),
+          rnd(0.65, 1.0),
+          rnd(-0.55, 0.55)
+        ).normalize();
+        const stretch = rnd(0.75, 1.25) * chaos * (1 - step * 0.12);
+        cur = cur.clone().addScaledVector(lightDir, stretch);
+        pts.push(cur.clone());
+        dir = lightDir;
+        if (step <= 2) traumaDescriptions.push("scatto fototropico verso la luce");
+      }
+    }
+
+    // Rientro apicale: la chioma cerca sempre la luce verticale bilanciando il baricentro
+    const apex = new THREE.Vector3(
+      cur.x * 0.35 + rnd(-0.18, 0.18),
+      Math.max(1.35, cur.y + rnd(0.32, 0.58)),
+      cur.z * 0.35 + rnd(-0.18, 0.18)
+    );
+    pts.push(apex);
+
+    controlPoints = pts;
+    activeSnapJins = jins;
+    selectedIdx = -1;
+    transform.detach();
+
+    const summary = traumaDescriptions.length > 0 ? traumaDescriptions.join(" → ") : "deviazioni multiple da vento e roccia";
+    document.getElementById('art-note').innerHTML = `<b>Storia naturale generata:</b> ${summary}. Porta il cursore all'<b>Anno 0</b> per vedere la piega di partenza.`;
+
+    rebuildTree();
+  }
+
+  // Radici affioranti (Nebari)
+  function buildNebariRoots(baseRadius, maturity, barkMat) {
+    const rootsGroup = new THREE.Group();
+    const numRoots = 5;
+    for (let i = 0; i < numRoots; i++) {
+      const ang = (i / numRoots) * Math.PI * 2 + (i % 2) * 0.38;
+      const len = (0.28 + maturity * 0.48) * (0.8 + (i % 3) * 0.18);
+      const p0 = new THREE.Vector3(Math.cos(ang) * baseRadius * 0.55, 0.12 + maturity * 0.08, Math.sin(ang) * baseRadius * 0.55);
+      const p1 = new THREE.Vector3(Math.cos(ang + 0.14) * (baseRadius + len * 0.5), 0.03, Math.sin(ang + 0.14) * (baseRadius + len * 0.5));
+      const p2 = new THREE.Vector3(Math.cos(ang - 0.10) * (baseRadius + len), -0.02, Math.sin(ang - 0.10) * (baseRadius + len));
+
+      const rCurve = new THREE.CatmullRomCurve3([p0, p1, p2]);
+      const rGeo = new THREE.TubeGeometry(rCurve, 10, baseRadius * 0.44, 8, false);
+      const pos = rGeo.attributes.position;
+      for (let k = 0; k < pos.count; k++) {
+        const t = Math.floor(k / 9) / 10;
+        const center = rCurve.getPointAt(Math.min(1, t));
+        const v = new THREE.Vector3().fromBufferAttribute(pos, k);
+        v.sub(center).multiplyScalar(1 - t * 0.85).add(center);
+        pos.setXYZ(k, v.x, v.y, v.z);
+      }
+      rGeo.computeVertexNormals();
+      rootsGroup.add(new THREE.Mesh(rGeo, barkMat));
+    }
+    return rootsGroup;
+  }
+
+  // Cuscini vegetativi stratificati asimmetrici (Tana)
+  function createFoliageCloud(pos, dir, scale, matDark, matMid, matLight) {
+    const cloud = new THREE.Group();
+    cloud.position.copy(pos);
+
+    const lobes = 7;
+    for (let i = 0; i < lobes; i++) {
+      const ang = (i / lobes) * Math.PI * 2 + i * 0.55;
+      const dist = (i === 0 ? 0 : scale * (0.52 + (i % 2) * 0.16));
+      const r = scale * (i === 0 ? 0.74 : 0.42 + (i % 3) * 0.10);
+      const geo = new THREE.DodecahedronGeometry(r, 1);
+      geo.scale(1.55, 0.32, 1.22);
+
+      const mat = i % 3 === 0 ? matLight : (i % 2 === 0 ? matMid : matDark);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(
+        Math.cos(ang) * dist + dir.x * 0.08,
+        (i === 0 ? 0.035 : -0.012 + (i % 2) * 0.022),
+        Math.sin(ang) * dist + dir.z * 0.08
+      );
+      mesh.rotation.y = ang;
+      cloud.add(mesh);
+    }
+    return cloud;
+  }
+
+  function rebuildTree() {
+    transform.detach();
+    while (treeGroup.children.length > 0) {
+      const obj = treeGroup.children[0];
+      if (obj.geometry) obj.geometry.dispose();
+      treeGroup.remove(obj);
+    }
+    nodeMeshes = [];
+
+    const years = parseInt(document.getElementById('years').value, 10);
+    const maturity = years / 15;
+    const shariSlider = parseFloat(document.getElementById('shari').value);
+    const foliageScale = parseFloat(document.getElementById('foliage').value);
+    const showNodes = document.getElementById('toggle-nodes').checked;
+    const showStress = document.getElementById('toggle-stress').checked;
+    const showAxis = document.getElementById('toggle-axis').checked;
+
+    // Tensione 0.24: mantiene gomiti secchi e tratti tesi invece di arrotondare tutto come un tubo
+    const curve = new THREE.CatmullRomCurve3(controlPoints, false, 'centripetal', 0.24);
+
+    const cuttingCm = Math.round(curve.getLength() * 7.5);
+    const topPt = curve.getPointAt(1);
+    const heightCm = Math.round(Math.max(topPt.y, 0.6) * 7.5);
+    const caliberMm = Math.round(4.5 + maturity * 40);
+    const wireStr = caliberMm <= 7 ? "2.0 - 2.5 mm" : (caliberMm <= 16 ? "3.0 - 3.5 mm" : "4.0 mm + tiranti");
+
+    const baseRadius = 0.042 + maturity * 0.28;
+    const shariIntensity = years >= 2 ? shariSlider * Math.min(1, (years - 1) / 6) : 0;
+
+    const tubularSegs = 280;
+    const radialSegs = 28;
+    const geometry = new THREE.TubeGeometry(curve, tubularSegs, baseRadius, radialSegs, false);
+
+    const pos = geometry.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+
+    const cBarkDark = new THREE.Color(0x572211);
+    const cBarkMid = new THREE.Color(0x944325);
+    const cBarkHighlight = new THREE.Color(0xba613c);
+    const cShari = new THREE.Color(0xebe5d9);
+    const cShariGroove = new THREE.Color(0xb3a796);
+    const cStress = new THREE.Color(0xff2a2a);
+
+    const branchCandidates = [];
+    let maxBend = 0;
+
+    for (let i = 0; i <= tubularSegs; i++) {
+      const t = i / tubularSegs;
+      const center = curve.getPointAt(t);
+
+      const nebari = Math.exp(-t * 14) * (0.22 + maturity * 0.62);
+      const taperScale = (1 - t * (0.44 + maturity * 0.36)) + nebari;
+
+      const dt = 0.012;
+      const pPrev = curve.getPointAt(Math.max(0, t - dt));
+      const pNext = curve.getPointAt(Math.min(1, t + dt));
+      const accel = new THREE.Vector3().addVectors(pPrev, pNext).sub(center.clone().multiplyScalar(2));
+      const bend = accel.length() * 26;
+      if (bend > maxBend) maxBend = bend;
+
+      const inward = accel.lengthSq() > 1e-6 ? accel.normalize() : new THREE.Vector3(0, 1, 0);
+
+      if (bend > 0.32 && t > 0.16 && t < 0.88) {
+        const outward = inward.clone().negate();
+        if (outward.y > -0.35) {
+          branchCandidates.push({ pos: center.clone(), dir: outward, t });
+        }
+      }
+
+      for (let j = 0; j <= radialSegs; j++) {
+        const idx = i * (radialSegs + 1) + j;
+        const v = new THREE.Vector3().fromBufferAttribute(pos, idx);
+        const radDir = v.clone().sub(center).normalize();
+
+        const angle = (j / radialSegs) * Math.PI * 2;
+        const nVal = organicNoise(v.x * 2.5, v.y * 2.5, v.z * 2.5);
+
+        const rootFlute = Math.exp(-t * 9) * Math.cos(angle * 5 + nVal) * (0.05 + maturity * 0.16);
+        const barkRidges = nVal * (0.02 + maturity * 0.065);
+
+        // Bordo dello Shari frastagliato dal rumore organico 3D
+        const align = radDir.dot(inward);
+        const helix = Math.sin(angle + t * 8.5 + nVal * 1.4) * 0.36;
+        const shariScore = align * (0.65 + Math.min(bend, 1) * 0.55) + helix + nVal * 0.18;
+        const threshold = 0.50 - shariIntensity * 0.58;
+        const isShari = shariIntensity > 0.05 && shariScore > threshold && t > 0.05 && t < 0.93;
+
+        const distToEdge = Math.abs(shariScore - threshold);
+        const callusBump = (shariIntensity > 0.1 && !isShari && distToEdge < 0.15) ? (0.14 * shariIntensity) : 0;
+
+        let localScale = taperScale * (1 + rootFlute + barkRidges + callusBump);
+        if (isShari) {
+          localScale *= (1 - 0.25 * shariIntensity);
+        }
+
+        v.sub(center).multiplyScalar(localScale).add(center);
+        pos.setXYZ(idx, v.x, v.y, v.z);
+
+        let col;
+        if (isShari) {
+          col = cShariGroove.clone().lerp(cShari, Math.min(1, (shariScore - threshold) * 2.4 + 0.35));
+        } else {
+          const grain = Math.min(1, Math.max(0, 0.5 + nVal * 0.6));
+          col = cBarkDark.clone().lerp(cBarkMid, grain);
+          if (callusBump > 0) col.lerp(cBarkHighlight, 0.58);
+        }
+
+        if (showStress && bend > 0.92) {
+          const sAmt = Math.min((bend - 0.92) * 1.4, 0.85);
+          col.lerp(cStress, sAmt);
+        }
+
+        colors[idx * 3] = col.r;
+        colors[idx * 3 + 1] = col.g;
+        colors[idx * 3 + 2] = col.b;
+      }
+    }
+
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+
+    treeGroup.add(new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.84, metalness: 0.04 })
+    ));
+
+    const branchMat = new THREE.MeshStandardMaterial({ color: 0x7a351c, roughness: 0.85 });
+    const jinMat = new THREE.MeshStandardMaterial({ color: 0xebe4d8, roughness: 0.68 });
+    treeGroup.add(buildNebariRoots(baseRadius, maturity, branchMat));
+
+    if (showAxis) {
+      const axisGeo = new THREE.BufferGeometry().setFromPoints(curve.getPoints(160));
+      treeGroup.add(new THREE.Line(axisGeo, new THREE.LineBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.65 })));
+    }
+
+    // Disegna i Jin dei vecchi apici spezzati (spiegano visivamente i gomiti "illogici")
+    if (years >= 2 && activeSnapJins.length > 0) {
+      activeSnapJins.forEach(jin => {
+        if (jin.ptIdx < controlPoints.length) {
+          const origin = controlPoints[jin.ptIdx];
+          const jDir = new THREE.Vector3(jin.dir[0], jin.dir[1], jin.dir[2]).normalize();
+          const jLen = (0.26 + maturity * 0.24);
+          const jRad = baseRadius * 0.42;
+          const jGeo = new THREE.ConeGeometry(jRad, jLen, 7);
+          jGeo.translate(0, jLen * 0.5, 0);
+          const jMesh = new THREE.Mesh(jGeo, jinMat);
+          jMesh.position.copy(origin);
+          jMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), jDir);
+          treeGroup.add(jMesh);
+        }
+      });
+    }
+
+    const folDark = new THREE.MeshStandardMaterial({ color: 0x1c3f24, roughness: 0.92 });
+    const folMid = new THREE.MeshStandardMaterial({ color: 0x295632, roughness: 0.88 });
+    const folLight = new THREE.MeshStandardMaterial({ color: 0x397043, roughness: 0.85 });
+
+    // Ramo di spinta apicale all'Anno 0-2
+    if (years <= 2 && foliageScale > 0.05) {
+      const apex = curve.getPointAt(1);
+      const tang = curve.getTangentAt(1);
+      const whipEnd = apex.clone().addScaledVector(tang, 1.35).add(new THREE.Vector3(0, 0.55, 0));
+      const wCurve = new THREE.CatmullRomCurve3([apex, apex.clone().lerp(whipEnd, 0.5), whipEnd]);
+      treeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(wCurve, 12, baseRadius * 0.42, 6, false), branchMat));
+      treeGroup.add(createFoliageCloud(whipEnd, tang, 0.24 * foliageScale, folDark, folMid, folLight));
+    }
+
+    // Rami primari e palchi asimmetrici
+    let lastT = 0;
+    for (const b of branchCandidates) {
+      if (b.t - lastT > 0.17) {
+        lastT = b.t;
+        const bLen = (0.34 + maturity * 0.40) * (1.12 - b.t * 0.42);
+        const midPt = b.pos.clone()
+          .addScaledVector(b.dir, bLen * 0.55)
+          .add(new THREE.Vector3(0, -0.09 * (1 - b.t * 0.5), 0));
+        const endPt = b.pos.clone()
+          .addScaledVector(b.dir, bLen)
+          .add(new THREE.Vector3(0, -0.03 + b.t * 0.06, 0));
+
+        const bCurve = new THREE.CatmullRomCurve3([b.pos, midPt, endPt]);
+        const bRad = baseRadius * (1 - b.t * 0.58) * 0.34;
+        treeGroup.add(new THREE.Mesh(new THREE.TubeGeometry(bCurve, 10, bRad, 8, false), branchMat));
+
+        if (foliageScale > 0.05) {
+          const padRadius = (0.11 + maturity * 0.24) * (1.15 - b.t * 0.38) * foliageScale;
+          treeGroup.add(createFoliageCloud(endPt, b.dir, padRadius, folDark, folMid, folLight));
+        }
+      }
+    }
+
+    // Chioma apicale
+    if (years >= 3 && foliageScale > 0.05) {
+      const apex = curve.getPointAt(1);
+      const apexRadius = (0.16 + maturity * 0.28) * foliageScale;
+      treeGroup.add(createFoliageCloud(apex, new THREE.Vector3(0, 1, 0), apexRadius, folDark, folMid, folLight));
+    }
+
+    // Nodi manipolabili 3D
+    if (showNodes) {
+      const nodeGeo = new THREE.SphereGeometry(0.062, 14, 14);
+      controlPoints.forEach((pt, idx) => {
+        if (idx === 0) return;
+        const isSel = idx === selectedIdx;
+        const mat = new THREE.MeshBasicMaterial({
+          color: isSel ? 0x00e5ff : 0xe0b469,
+          depthTest: false,
+          transparent: true,
+          opacity: isSel ? 1.0 : 0.85
+        });
+        const sphere = new THREE.Mesh(nodeGeo, mat);
+        sphere.position.copy(pt);
+        sphere.renderOrder = 999;
+        sphere.userData.nodeIndex = idx;
+        treeGroup.add(sphere);
+        nodeMeshes.push(sphere);
+
+        if (isSel) {
+          transform.attach(sphere);
+        }
+      });
+    }
+
+    document.getElementById('m-len').textContent = `~${cuttingCm} cm`;
+    document.getElementById('m-height').textContent = `~${heightCm} cm`;
+    document.getElementById('m-caliber').textContent = `${caliberMm} mm`;
+    document.getElementById('m-wire').textContent = wireStr;
+    const stressEl = document.getElementById('m-stress');
+    if (maxBend > 1.05) {
+      stressEl.textContent = "ALTA TORSIONE (Rafia + Incisione/Spacco)";
+      stressEl.style.color = "var(--danger)";
+    } else {
+      stressEl.textContent = "Gestibile (Rafia singola + Rame)";
+      stressEl.style.color = "var(--accent)";
+    }
+
+    render();
+  }
+
+  // Selezione nodi con Raycasting
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+  let pointerDownPos = new THREE.Vector2();
+
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    pointerDownPos.set(e.clientX, e.clientY);
+  });
+
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (pointerDownPos.distanceTo(new THREE.Vector2(e.clientX, e.clientY)) > 4) return;
+    if (!document.getElementById('toggle-nodes').checked) return;
+
+    const rect = renderer.domElement.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(nodeMeshes, false);
+
+    if (hits.length > 0) {
+      selectedIdx = hits[0].object.userData.nodeIndex;
+      rebuildTree();
+    } else if (!transform.dragging) {
+      selectedIdx = -1;
+      rebuildTree();
+    }
+  });
+
+  transform.addEventListener('dragging-changed', (e) => {
+    orbit.enabled = !e.value;
+    if (e.value) saveHistory();
+  });
+
+  transform.addEventListener('change', () => {
+    if (transform.object && selectedIdx > 0) {
+      const pos = transform.object.position;
+      pos.y = Math.max(-0.8, pos.y);
+      controlPoints[selectedIdx].copy(pos);
+      rebuildTree();
+    } else {
+      render();
+    }
+  });
+
+  document.getElementById('add-node-btn').addEventListener('click', () => {
+    saveHistory();
+    const insertAfter = (selectedIdx > 0 && selectedIdx < controlPoints.length - 1)
+      ? selectedIdx
+      : Math.max(1, controlPoints.length - 2);
+    const mid = controlPoints[insertAfter].clone().lerp(controlPoints[insertAfter + 1], 0.5);
+    mid.x += 0.22;
+    controlPoints.splice(insertAfter + 1, 0, mid);
+    selectedIdx = insertAfter + 1;
+    rebuildTree();
+  });
+
+  document.getElementById('del-node-btn').addEventListener('click', () => {
+    if (controlPoints.length <= 4) return;
+    saveHistory();
+    const removeAt = selectedIdx > 0 ? selectedIdx : controlPoints.length - 1;
+    controlPoints.splice(removeAt, 1);
+    selectedIdx = -1;
+    rebuildTree();
+  });
+
+  function undo() {
+    if (historyStack.length === 0) return;
+    const prev = historyStack.pop();
+    controlPoints = prev.pts;
+    activeSnapJins = prev.jins;
+    selectedIdx = -1;
+    rebuildTree();
+  }
+  document.getElementById('undo-btn').addEventListener('click', undo);
+  window.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      undo();
+    }
+  });
+
+  // Eventi UI
+  document.getElementById('masterpiece-select').addEventListener('change', (e) => {
+    loadMasterpiece(e.target.value);
+  });
+
+  document.getElementById('chaos-btn').addEventListener('click', generateAlpineChaos);
+
+  document.getElementById('years').addEventListener('input', (e) => {
+    const y = parseInt(e.target.value, 10);
+    const stage = y === 0 ? "Anno 0 • Talea Grezza" : (y < 4 ? `Anno ${y} • Spinta & Rame` : (y < 10 ? `Anno ${y} • Shari & Palchi` : `Anno ${y} • Capolavoro`));
+    document.getElementById('lbl-years').textContent = stage;
+    rebuildTree();
+  });
+
+  document.getElementById('chaos').addEventListener('input', (e) => {
+    document.getElementById('lbl-chaos').textContent = e.target.value;
+    generateAlpineChaos();
+  });
+
+  ['shari', 'foliage'].forEach(id => {
+    document.getElementById(id).addEventListener('input', (e) => {
+      document.getElementById('lbl-' + id).textContent = e.target.value;
+      rebuildTree();
+    });
+  });
+
+  ['toggle-nodes', 'toggle-stress', 'toggle-axis'].forEach(id => {
+    document.getElementById(id).addEventListener('change', rebuildTree);
+  });
+
+  function setActiveCamBtn(id) {
+    ['v-persp', 'v-front', 'v-side', 'v-top'].forEach(b => document.getElementById(b).classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+  }
+
+  document.getElementById('v-persp').addEventListener('click', () => {
+    camera.position.set(2.2, 2.1, 5.4);
+    orbit.target.set(0, 1.15, 0);
+    orbit.update();
+    setActiveCamBtn('v-persp');
+    render();
+  });
+  document.getElementById('v-front').addEventListener('click', () => {
+    camera.position.set(0, 1.25, 5.6);
+    orbit.target.set(0, 1.15, 0);
+    orbit.update();
+    setActiveCamBtn('v-front');
+    render();
+  });
+  document.getElementById('v-side').addEventListener('click', () => {
+    camera.position.set(5.6, 1.25, 0);
+    orbit.target.set(0, 1.15, 0);
+    orbit.update();
+    setActiveCamBtn('v-side');
+    render();
+  });
+  document.getElementById('v-top').addEventListener('click', () => {
+    camera.position.set(0, 5.8, 0.01);
+    orbit.target.set(0, 0.8, 0);
+    orbit.update();
+    setActiveCamBtn('v-top');
+    render();
+  });
+
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const prevNodes = document.getElementById('toggle-nodes').checked;
+    const prevSel = selectedIdx;
+    document.getElementById('toggle-nodes').checked = false;
+    selectedIdx = -1;
+    rebuildTree();
+
+    const link = document.createElement('a');
+    link.download = `shinpaku-atelier-${Date.now()}.png`;
+    link.href = renderer.domElement.toDataURL('image/png');
+    link.click();
+
+    document.getElementById('toggle-nodes').checked = prevNodes;
+    selectedIdx = prevSel;
+    rebuildTree();
+  });
+
+  orbit.addEventListener('change', render);
+  window.addEventListener('resize', () => {
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    render();
+  });
+
+  // Avvia caricando il primo capolavoro iconico ("Hiryū")
+  loadMasterpiece('hiryu');
+</script>
+</body>
+</html>
